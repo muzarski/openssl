@@ -798,6 +798,7 @@ const OSSL_RECORD_METHOD ossl_dtls_record_method = {
     tls_set_max_frag_len,
     dtls_get_max_record_overhead,
     tls_increment_sequence_ctr,
+    tls_decrement_sequence_ctr,
     tls_alloc_buffers,
     tls_free_buffers
 };

@@ -2558,6 +2558,7 @@ int SSL_peek_ex(SSL *s, void *buf, size_t num, size_t *readbytes)
 int ssl_write_internal(SSL *s, const void *buf, size_t num,
                        uint64_t flags, size_t *written)
 {
+    /* printf("ssl_write_internal\n"); */
     SSL_CONNECTION *sc = SSL_CONNECTION_FROM_SSL(s);
 
 #ifndef OPENSSL_NO_QUIC
@@ -2792,6 +2793,22 @@ int SSL_write_early_data(SSL *s, const void *buf, size_t num, size_t *written)
         ERR_raise(ERR_LIB_SSL, ERR_R_SHOULD_NOT_HAVE_BEEN_CALLED);
         return 0;
     }
+}
+
+int SSL_decrement_sequence_ctr(SSL *ssl)
+{
+    SSL_CONNECTION *sc = SSL_CONNECTION_FROM_SSL(ssl);
+
+    if (sc == NULL)
+        return 0;
+
+    if (sc->rlayer.wrl == NULL)
+        return 0;
+
+    if (sc->rlayer.wrlmethod->decrement_sequence_ctr == NULL)
+        return 0;
+
+    return sc->rlayer.wrlmethod->decrement_sequence_ctr(sc->rlayer.wrl);
 }
 
 int SSL_shutdown(SSL *s)

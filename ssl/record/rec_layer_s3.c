@@ -271,6 +271,7 @@ static int tls_write_check_pending(SSL_CONNECTION *s, uint8_t type,
 int ssl3_write_bytes(SSL *ssl, uint8_t type, const void *buf_, size_t len,
                      size_t *written)
 {
+    /* printf("ssl3_write_bytes BEGIN, type=%d, buf_=%p, len=%zu\n", type, buf_, len); */
     const unsigned char *buf = buf_;
     size_t tot;
     size_t n, max_send_fragment, split_send_fragment, maxpipes;
@@ -284,6 +285,7 @@ int ssl3_write_bytes(SSL *ssl, uint8_t type, const void *buf_, size_t len,
 
     s->rwstate = SSL_NOTHING;
     tot = s->rlayer.wnum;
+    /* printf("Initial tot=%zu\n", tot); */
     /*
      * ensure that if we end up with a smaller value of data to write out
      * than the original len from a write which didn't complete for
@@ -334,6 +336,7 @@ int ssl3_write_bytes(SSL *ssl, uint8_t type, const void *buf_, size_t len,
     }
 
     i = tls_write_check_pending(s, type, buf, len);
+    /* printf("tls_write_check_pending returned %d\n", i); */
     if (i < 0) {
         /* SSLfatal() already called */
         return i;
@@ -376,9 +379,12 @@ int ssl3_write_bytes(SSL *ssl, uint8_t type, const void *buf_, size_t len,
     }
 
     n = (len - tot);
+    /* printf("Data still to write n=%zu\n", n); */
 
     max_send_fragment = ssl_get_max_send_fragment(s);
     split_send_fragment = ssl_get_split_send_fragment(s);
+    /* printf("max_send_fragment=%zu, split_send_fragment=%zu\n",
+           max_send_fragment, split_send_fragment); */
 
     if (max_send_fragment == 0
             || split_send_fragment == 0
@@ -413,6 +419,8 @@ int ssl3_write_bytes(SSL *ssl, uint8_t type, const void *buf_, size_t len,
         maxpipes = s->rlayer.wrlmethod->get_max_records(s->rlayer.wrl, type, n,
                                                         max_send_fragment,
                                                         &split_send_fragment);
+        /* printf("get_max_records returned maxpipes=%zu, split_send_fragment=%zu\n",
+               maxpipes, split_send_fragment); */
         /*
         * If max_pipelines is 0 then this means "undefined" and we default to
         * whatever the record layer wants to do. Otherwise we use the smallest
@@ -430,7 +438,10 @@ int ssl3_write_bytes(SSL *ssl, uint8_t type, const void *buf_, size_t len,
             return -1;
         }
 
+        /* printf("n / maxpipes=%zu, split_send_fragment=%zu\n",
+               n / maxpipes, split_send_fragment); */
         if (n / maxpipes >= split_send_fragment) {
+            /* printf("We can completely fill all available pipelines\n"); */
             /*
              * We have enough data to completely fill all available
              * pipelines
@@ -444,6 +455,7 @@ int ssl3_write_bytes(SSL *ssl, uint8_t type, const void *buf_, size_t len,
             /* Remember how much data we are going to be sending */
             s->rlayer.wpend_tot = maxpipes * split_send_fragment;
         } else {
+            /* printf("We cannot completely fill all available pipelines\n"); */
             /* We can partially fill all available pipelines */
             tmppipelen = n / maxpipes;
             remain = n % maxpipes;
@@ -484,6 +496,7 @@ int ssl3_write_bytes(SSL *ssl, uint8_t type, const void *buf_, size_t len,
 
         n -= s->rlayer.wpend_tot;
         tot += s->rlayer.wpend_tot;
+        /* printf("ssl3_write_bytes Partial write, n=%zu, tot=%zu\n", n, tot); */
     }
 }
 

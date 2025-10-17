@@ -1751,6 +1751,7 @@ int tls_write_records_default(OSSL_RECORD_LAYER *rl,
                               OSSL_RECORD_TEMPLATE *templates,
                               size_t numtempl)
 {
+    /* printf("tls_write_records_default BEGIN, numtempl=%zu\n", numtempl); */
     WPACKET pkt[SSL_MAX_PIPELINES + 1];
     TLS_RL_RECORD wr[SSL_MAX_PIPELINES + 1];
     WPACKET *thispkt;
@@ -1768,11 +1769,13 @@ int tls_write_records_default(OSSL_RECORD_LAYER *rl,
             goto err;
         }
     }
+    /* printf("tls_write_records_default: mac_size=%d\n", mac_size); */
 
     if (!rl->funcs->allocate_write_buffers(rl, templates, numtempl, &prefix)) {
         /* RLAYERfatal() already called */
         goto err;
     }
+    /* printf("tls_write_records_default: prefix=%zu\n", prefix); */
 
     if (!rl->funcs->initialise_write_packets(rl, templates, numtempl,
                                              &prefixtempl, pkt, rl->wbuf,
@@ -1889,6 +1892,7 @@ int tls_write_records_default(OSSL_RECORD_LAYER *rl,
 int tls_write_records(OSSL_RECORD_LAYER *rl, OSSL_RECORD_TEMPLATE *templates,
                       size_t numtempl)
 {
+    /* printf("tls_write_records BEGIN, numtempl=%zu\n", numtempl); */
     /* Check we don't have pending data waiting to write */
     if (!ossl_assert(rl->nextwbuf >= rl->numwpipes
                      || TLS_BUFFER_get_left(&rl->wbuf[rl->nextwbuf]) == 0)) {
@@ -1903,7 +1907,9 @@ int tls_write_records(OSSL_RECORD_LAYER *rl, OSSL_RECORD_TEMPLATE *templates,
 
     rl->nextwbuf = 0;
     /* we now just need to write the buffers */
-    return tls_retry_write_records(rl);
+    int res = tls_retry_write_records(rl);
+    /* printf("tls_write_records END, res=%d\n", res); */
+    return res;
 }
 
 int tls_retry_write_records(OSSL_RECORD_LAYER *rl)
@@ -2079,6 +2085,7 @@ void tls_set_max_frag_len(OSSL_RECORD_LAYER *rl, size_t max_frag_len)
 
 int tls_increment_sequence_ctr(OSSL_RECORD_LAYER *rl)
 {
+    /* printf("tls_increment_sequence_ctr BEGIN\n"); */
     int i;
 
     /* Increment the sequence counter */
@@ -2092,6 +2099,37 @@ int tls_increment_sequence_ctr(OSSL_RECORD_LAYER *rl)
         RLAYERfatal(rl, SSL_AD_INTERNAL_ERROR, SSL_R_SEQUENCE_CTR_WRAPPED);
         return 0;
     }
+    /* printf("tls_increment_sequence_ctr seq_dump: "); */
+    for (i = 0; i < SEQ_NUM_SIZE; i++)
+        /* printf("%02X", rl->sequence[i]);
+    printf("\n"); */
+    /* printf("tls_increment_sequence_ctr END\n"); */
+    return 1;
+}
+
+int tls_decrement_sequence_ctr(OSSL_RECORD_LAYER *rl)
+{
+    /* printf("tls_decrement_sequence_ctr BEGIN\n"); */
+    int i;
+
+    /* Decrement the sequence counter */
+    for (i = SEQ_NUM_SIZE; i > 0; i--) {
+        if (rl->sequence[i - 1] != 0) {
+            --(rl->sequence[i - 1]);
+            break;
+        }
+        rl->sequence[i - 1] = 0xFF; /* Handle borrow */
+    }
+    if (i == 0) {
+        /* Sequence has underflowed - this is an error condition */
+        RLAYERfatal(rl, SSL_AD_INTERNAL_ERROR, SSL_R_SEQUENCE_CTR_WRAPPED);
+        return 0;
+    }
+    /* printf("tls_decrement_sequence_ctr seq_dump: "); */
+    for (i = 0; i < SEQ_NUM_SIZE; i++)
+        /* printf("%02X", rl->sequence[i]);
+    printf("\n"); */
+    /* printf("tls_decrement_sequence_ctr END\n"); */
     return 1;
 }
 
@@ -2182,6 +2220,7 @@ const OSSL_RECORD_METHOD ossl_tls_record_method = {
     tls_set_max_frag_len,
     NULL,
     tls_increment_sequence_ctr,
+    tls_decrement_sequence_ctr,
     tls_alloc_buffers,
     tls_free_buffers
 };

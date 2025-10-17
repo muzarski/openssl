@@ -307,6 +307,8 @@ struct ossl_record_method_st {
      */
     int (*increment_sequence_ctr)(OSSL_RECORD_LAYER *rl);
 
+    int (*decrement_sequence_ctr)(OSSL_RECORD_LAYER *rl);
+
     /*
      * Allocate read or write buffers. Does nothing if already allocated.
      * Assumes default buffer length and 1 pipeline.

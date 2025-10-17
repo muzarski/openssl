@@ -4704,6 +4704,7 @@ int ssl3_shutdown(SSL *s)
 
 int ssl3_write(SSL *s, const void *buf, size_t len, size_t *written)
 {
+    /* printf("ssl3_write BEGIN, buf=%p, len=%zu\n", buf, len); */
     SSL_CONNECTION *sc = SSL_CONNECTION_FROM_SSL_ONLY(s);
 
     if (sc == NULL)
@@ -4713,8 +4714,10 @@ int ssl3_write(SSL *s, const void *buf, size_t len, size_t *written)
     if (sc->s3.renegotiate)
         ssl3_renegotiate_check(s, 0);
 
-    return s->method->ssl_write_bytes(s, SSL3_RT_APPLICATION_DATA, buf, len,
+    int res = s->method->ssl_write_bytes(s, SSL3_RT_APPLICATION_DATA, buf, len,
                                       written);
+    /* printf("ssl3_write END, written=%zu return=%d\n", *written, res); */
+    return res;
 }
 
 static int ssl3_read_internal(SSL *s, void *buf, size_t len, int peek,

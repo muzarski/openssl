@@ -168,6 +168,7 @@ int tls_write_records_multiblock(OSSL_RECORD_LAYER *rl,
                                  OSSL_RECORD_TEMPLATE *templates,
                                  size_t numtempl)
 {
+    /* printf("tls_write_records_multiblock BEGIN, numtempl=%zu\n", numtempl); */
     int ret;
 
     ret = tls_write_records_multiblock_int(rl, templates, numtempl);

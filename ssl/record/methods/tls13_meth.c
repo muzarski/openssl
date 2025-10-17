@@ -86,6 +86,7 @@ static int tls13_cipher(OSSL_RECORD_LAYER *rl, TLS_RL_RECORD *recs,
                         size_t n_recs, int sending, SSL_MAC_BUF *mac,
                         size_t macsize)
 {
+    /* printf("tls13_cipher BEGIN, n_recs=%zu, sending=%d, macsize=%zu\n", n_recs, sending, macsize); */
     EVP_CIPHER_CTX *enc_ctx;
     unsigned char recheader[SSL3_RT_HEADER_LENGTH];
     unsigned char tag[EVP_MAX_MD_SIZE];
@@ -140,6 +141,7 @@ static int tls13_cipher(OSSL_RECORD_LAYER *rl, TLS_RL_RECORD *recs,
         }
         nonce_len = (size_t)ivlen;
     }
+    /* printf("tls13_cipher: nonce_len=%zu\n", nonce_len); */
 
     if (!sending) {
         /*
@@ -158,7 +160,16 @@ static int tls13_cipher(OSSL_RECORD_LAYER *rl, TLS_RL_RECORD *recs,
         return 0;
     }
     offset = nonce_len - SEQ_NUM_SIZE;
+    /* printf("tls13_cipher: nonce offset=%zu\n", offset); */
     memcpy(nonce, staticiv, offset);
+    /* printf("tls13_cipher: staticiv_dump="); */
+    for (loop = 0; loop < offset; loop++)
+        /* printf("%02X", staticiv[loop]);
+    printf("\n"); */
+    /* printf("tls13_cipher: seq_dump="); */
+    for (loop = 0; loop < SEQ_NUM_SIZE; loop++)
+        /* printf("%02X", seq[loop]);
+    printf("\n"); */
     for (loop = 0; loop < SEQ_NUM_SIZE; loop++)
         nonce[offset + loop] = staticiv[offset + loop] ^ seq[loop];
 
